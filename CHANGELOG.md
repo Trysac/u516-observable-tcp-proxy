@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added an observable TCP proxy (`Proxy`, `ProxyConfig`, `Metrics`, `ShutdownReport`, `ProxyError`, `cli::run`) with Prometheus metrics, half-close forwarding, connection and idle limits, graceful shutdown and the `observable-tcp-proxy` command.
 - Initial project structure from the factory utility template.
