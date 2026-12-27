@@ -1,46 +1,60 @@
 # observable-tcp-proxy
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u516-observable-tcp-proxy/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u516-observable-tcp-proxy/actions/workflows/ci.yml)
+Forwards TCP connections and reports connection counts, bytes per direction and connect latency as Prometheus text. Crate: `trysac-observable-tcp-proxy`, library name `observable_tcp_proxy`.
 
-Forwards TCP connections and reports connection counts, bytes per direction and connect latency as Prometheus text
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+It uses only `std::net` and two threads per connection, up to `max_connections`. Out of scope: TLS termination, load balancing, UDP and changing the data in transit.
 
 ## Install
 
-```sh
-cargo add trysac-observable-tcp-proxy --git https://github.com/Trysac/u516-observable-tcp-proxy
-```
+The package is not published; install from the repository:
 
-Requires Rust 1.88 or newer. No dependencies outside the standard library.
+```sh
+cargo install --git https://github.com/Trysac/u516-observable-tcp-proxy
+```
 
 ## Usage
 
 ```rust
-use observable_tcp_proxy::{Error, normalize};
+use observable_tcp_proxy::{Proxy, ProxyConfig};
+use std::net::TcpListener;
+use std::time::Duration;
 
-// normalize trims surrounding whitespace and lower-cases the text.
-assert_eq!(normalize("  Hello World ").as_deref(), Ok("hello world"));
-
-// Blank input is rejected explicitly instead of returning an empty string.
-assert_eq!(observable_tcp_proxy::normalize("   "), Err(Error::Blank));
+let upstream = TcpListener::bind("127.0.0.1:0").unwrap();
+let config = ProxyConfig { listen: "127.0.0.1:0".parse().unwrap(), upstream: upstream.local_addr().unwrap(), ..ProxyConfig::default() };
+let proxy = Proxy::bind(config).unwrap();
+println!("listening on {}", proxy.local_addr());
+assert_eq!(proxy.metrics().connections_total, 0);
+assert!(proxy.metrics().to_prometheus().contains("# TYPE"));
+assert_eq!(proxy.shutdown(Duration::from_secs(1)).aborted, 0);
 ```
 
-## Documentation
+## Command line
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+```sh
+observable-tcp-proxy --listen 127.0.0.1:0 --upstream 127.0.0.1:5432 --metrics 127.0.0.1:0
+```
+
+The first two output lines are the real listen and metrics addresses; `GET /metrics` returns the Prometheus text. With `--exit-on-stdin-eof` the program shuts down gracefully when stdin closes; otherwise it runs until killed.
+
+## Metrics
+
+`connections_total`, `connections_active`, `bytes_upstream`, `bytes_downstream`, `connect_errors`, `rejected_total`, `idle_closed_total` and the histogram `connect_seconds` (cumulative buckets, last bucket `+Inf` equal to the count).
+
+## Limits
+
+One accept thread, two threads per connection, at most `max_connections` (default 1024). The metrics responder is minimal HTTP/1.1: `GET /metrics` only, requests up to 8 KiB, 64 in flight.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+```sh
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test
+cargo run --locked --manifest-path scripts/check/Cargo.toml
+```
+
+The usage example above runs as a doc test with `cargo test`. No conformance suite is used.
 
 ## License
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+MIT.
