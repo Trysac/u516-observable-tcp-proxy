@@ -9,7 +9,7 @@ It uses only `std::net` and two threads per connection, up to `max_connections`.
 The package is not published; install from the repository:
 
 ```sh
-cargo install --git https://github.com/Trysac/u516-observable-tcp-proxy
+cargo install --git https://github.com/Trysac/u516-observable-tcp-proxy trysac-observable-tcp-proxy
 ```
 
 ## Usage

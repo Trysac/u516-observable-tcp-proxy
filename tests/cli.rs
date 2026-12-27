@@ -193,3 +193,14 @@ fn built_executable_serves_traffic_and_metrics() {
     out.read_to_string(&mut rest).unwrap();
     assert!(rest.contains("drained"));
 }
+
+#[test]
+fn readme_install_command_names_the_package() {
+    // The repository holds two binary packages; `cargo install --git` needs the package name.
+    let readme = include_str!("../README.md");
+    let line = readme
+        .lines()
+        .find(|l| l.starts_with("cargo install --git "))
+        .expect("README documents cargo install --git");
+    assert!(line.ends_with(" trysac-observable-tcp-proxy"), "{line}");
+}
