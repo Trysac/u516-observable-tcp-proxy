@@ -1,0 +1,16 @@
+# observable-tcp-proxy
+
+> Forwards TCP connections and reports connection counts, bytes per direction and connect latency as Prometheus text Rust crate `trysac-observable-tcp-proxy`, library `observable_tcp_proxy`, MIT licensed,
+> Rust >= 1.88 (edition 2024), standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the crate and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
